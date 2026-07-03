@@ -15,6 +15,7 @@ from docx.text.paragraph import Paragraph
 
 
 SUPPORTED_SUFFIXES = {".pdf", ".docx"}
+BUILTIN_PDF_WATERMARKS = ["287573谢卓彦"]
 
 
 @dataclass
@@ -41,7 +42,42 @@ def convert_file(filename: str, content: bytes, settings: dict[str, Any]) -> dic
     return {"filename": filename, "markdown": markdown.strip() + "\n"}
 
 
+def get_pdf_watermarks(settings: dict[str, Any]) -> list[str]:
+    return BUILTIN_PDF_WATERMARKS + get_custom_watermarks(settings, "pdf")
+
+
+def get_custom_watermarks(settings: dict[str, Any], target: str) -> list[str]:
+    scope = str(settings.get("watermarkScope", "pdf"))
+    if scope not in (target, "both"):
+        return []
+    raw = str(settings.get("customWatermarks", ""))
+    return [line.strip() for line in raw.splitlines() if line.strip()]
+
+
+def remove_watermarks(text: str, watermarks: list[str]) -> str:
+    cleaned = text
+    for watermark in watermarks:
+        pattern = loose_watermark_pattern(watermark)
+        if pattern:
+            cleaned = re.sub(pattern, "", cleaned, flags=re.IGNORECASE)
+    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+
+
+def loose_watermark_pattern(watermark: str) -> str:
+    chars = [char for char in watermark if not char.isspace()]
+    if not chars:
+        return ""
+    return r"\s*".join(re.escape(char) for char in chars)
+
+
+def apply_watermarks_to_rows(rows: list[list[str]], watermarks: list[str]) -> list[list[str]]:
+    if not watermarks:
+        return rows
+    return [[remove_watermarks(cell, watermarks) for cell in row] for row in rows]
+
+
 def convert_docx(content: bytes, settings: dict[str, Any]) -> str:
+    watermarks = get_custom_watermarks(settings, "word")
     try:
         with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
             tmp.write(content)
@@ -63,15 +99,19 @@ def convert_docx(content: bytes, settings: dict[str, Any]) -> str:
     for block in iter_docx_blocks(doc):
         if isinstance(block, Paragraph):
             text = paragraph_to_markdown(block, counters)
+            text = remove_watermarks(text, watermarks)
             if text:
                 parts.append(text)
         elif isinstance(block, Table):
-            parts.append(table_to_markdown(read_docx_table(block), settings, is_docx_complex_table(block)))
+            rows = apply_watermarks_to_rows(read_docx_table(block), watermarks)
+            parts.append(table_to_markdown(rows, settings, is_docx_complex_table(block)))
 
     footnotes = extract_docx_footnotes(content)
     for note in footnotes:
         counters["footnote"] += 1
-        parts.append(f"[文档中脚注{counters['footnote']}] {note}")
+        note = remove_watermarks(note, watermarks)
+        if note:
+            parts.append(f"[文档中脚注{counters['footnote']}] {note}")
 
     if not parts:
         raise ConversionError(
@@ -187,6 +227,7 @@ def extract_docx_footnotes(content: bytes) -> list[str]:
 
 
 def convert_pdf(content: bytes, settings: dict[str, Any]) -> str:
+    watermarks = get_pdf_watermarks(settings)
     try:
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
             tmp.write(content)
@@ -194,7 +235,7 @@ def convert_pdf(content: bytes, settings: dict[str, Any]) -> str:
         with pdfplumber.open(tmp_path) as pdf:
             parts: list[str] = []
             for index, page in enumerate(pdf.pages, start=1):
-                page_parts = convert_pdf_page(page, index, settings)
+                page_parts = convert_pdf_page(page, index, settings, watermarks)
                 if page_parts:
                     parts.append(page_parts)
     except Exception as exc:
@@ -216,7 +257,7 @@ def convert_pdf(content: bytes, settings: dict[str, Any]) -> str:
     return "\n\n".join(parts)
 
 
-def convert_pdf_page(page: Any, page_number: int, settings: dict[str, Any]) -> str:
+def convert_pdf_page(page: Any, page_number: int, settings: dict[str, Any], watermarks: list[str]) -> str:
     blocks: list[tuple[float, str]] = []
     table_bboxes: list[tuple[float, float, float, float]] = []
 
@@ -229,6 +270,7 @@ def convert_pdf_page(page: Any, page_number: int, settings: dict[str, Any]) -> s
         table_bboxes.append(table.bbox)
         try:
             rows = [[clean_cell_text(cell or "") for cell in row] for row in table.extract()]
+            rows = apply_watermarks_to_rows(rows, watermarks)
             if rows:
                 blocks.append((float(table.bbox[1]), table_to_markdown(rows, settings)))
         except Exception:
@@ -237,14 +279,18 @@ def convert_pdf_page(page: Any, page_number: int, settings: dict[str, Any]) -> s
     words = page.extract_words(use_text_flow=True, keep_blank_chars=False) or []
     outside_words = [word for word in words if not inside_any_table(word, table_bboxes)]
     for top, line in group_pdf_words(outside_words):
+        line = remove_watermarks(line, watermarks)
         blocks.append((top, line))
 
     if not blocks:
         text = page.extract_text() or ""
+        text = remove_watermarks(text, watermarks)
         text = text.strip()
         return f"<!-- 第{page_number}页 -->\n\n{text}" if text else ""
 
     body = "\n\n".join(text for _, text in sorted(blocks, key=lambda item: item[0]) if text.strip())
+    if not body.strip():
+        return ""
     return f"<!-- 第{page_number}页 -->\n\n{body}"
 
 
@@ -288,6 +334,8 @@ def table_to_markdown(rows: list[list[str]], settings: dict[str, Any], force_com
         return ""
 
     normalized = normalize_rows(rows)
+    if not normalized:
+        return ""
     complex_table = force_complex or len({len(row) for row in normalized}) > 1
     mode = settings.get("complexTableMode", "markdown")
 

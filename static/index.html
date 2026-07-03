@@ -4,14 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Docs2MD</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png">
+    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
     <link rel="stylesheet" href="/static/styles.css">
   </head>
   <body>
     <main class="shell">
       <section class="topbar">
-        <div>
-          <h1>Docs2MD</h1>
-          <p>PDF / Word 批量转换为 Markdown</p>
+        <div class="brand">
+          <img src="/static/logo.png" alt="Docs2MD logo">
+          <div>
+            <h1>Docs2MD</h1>
+            <p>PDF / Word 批量转换为 Markdown</p>
+          </div>
         </div>
         <button class="ghost" id="settingsButton" type="button">设置</button>
       </section>
@@ -87,6 +92,20 @@
         <label class="check-row">
           <input id="zipKeepStructure" type="checkbox">
           <span>ZIP 下载保留文件夹结构</span>
+        </label>
+
+        <label>
+          自定义水印过滤范围
+          <select id="watermarkScope">
+            <option value="pdf">只过滤 PDF</option>
+            <option value="word">只过滤 Word</option>
+            <option value="both">PDF 和 Word 都过滤</option>
+          </select>
+        </label>
+
+        <label>
+          自定义水印文本
+          <textarea id="customWatermarks" rows="4" placeholder="多个水印一行一个，本次打开页面内生效"></textarea>
         </label>
 
         <div class="privacy">

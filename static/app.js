@@ -38,6 +38,8 @@ const els = {
   showRelativePath: document.querySelector("#showRelativePath"),
   includePathInName: document.querySelector("#includePathInName"),
   zipKeepStructure: document.querySelector("#zipKeepStructure"),
+  watermarkScope: document.querySelector("#watermarkScope"),
+  customWatermarks: document.querySelector("#customWatermarks"),
   saveSettingsButton: document.querySelector("#saveSettingsButton"),
 };
 
@@ -81,6 +83,8 @@ function loadSettings() {
     showRelativePath: false,
     includePathInName: false,
     zipKeepStructure: true,
+    watermarkScope: "pdf",
+    customWatermarks: "",
   };
   try {
     return { ...defaults, ...JSON.parse(localStorage.getItem("docs2md-settings") || "{}") };
@@ -103,6 +107,8 @@ function applySettingsToForm() {
   els.showRelativePath.checked = Boolean(state.settings.showRelativePath);
   els.includePathInName.checked = Boolean(state.settings.includePathInName);
   els.zipKeepStructure.checked = Boolean(state.settings.zipKeepStructure);
+  els.watermarkScope.value = state.settings.watermarkScope;
+  els.customWatermarks.value = state.settings.customWatermarks;
 }
 
 function saveSettingsFromForm() {
@@ -114,13 +120,16 @@ function saveSettingsFromForm() {
     showRelativePath: els.showRelativePath.checked,
     includePathInName: els.includePathInName.checked,
     zipKeepStructure: els.zipKeepStructure.checked,
+    watermarkScope: els.watermarkScope.value,
+    customWatermarks: els.customWatermarks.value,
   };
   if (next.namingMode === "prefix" && (!next.customPrefix || INVALID_PREFIX.test(next.customPrefix))) {
     alert("自定义前缀不能为空，也不能包含 <>:\"/\\|?* 等文件名非法字符。");
     return;
   }
   state.settings = next;
-  localStorage.setItem("docs2md-settings", JSON.stringify(next));
+  const { watermarkScope, customWatermarks, ...persistentSettings } = next;
+  localStorage.setItem("docs2md-settings", JSON.stringify(persistentSettings));
   els.settingsDialog.close();
   refreshOutputNames();
   render();

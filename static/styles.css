@@ -15,7 +15,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -79,6 +80,21 @@ button:disabled {
 .topbar {
   justify-content: space-between;
   margin-bottom: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.brand img {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex: 0 0 auto;
 }
 
 h1,
@@ -314,11 +330,18 @@ dialog::backdrop {
 }
 
 .settings select,
-.settings input {
+.settings input,
+.settings textarea {
   min-height: 40px;
   border: 1px solid #c9d4d8;
   border-radius: 6px;
   padding: 0 10px;
+}
+
+.settings textarea {
+  min-height: 96px;
+  padding: 10px;
+  resize: vertical;
 }
 
 .check-row {
@@ -409,6 +432,11 @@ dialog::backdrop {
 
   .topbar {
     align-items: flex-start;
+  }
+
+  .brand img {
+    width: 48px;
+    height: 48px;
   }
 
   .results.split {
