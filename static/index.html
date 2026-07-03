@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Docs2MD</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="topbar">
+        <div>
+          <h1>Docs2MD</h1>
+          <p>PDF / Word 批量转换为 Markdown</p>
+        </div>
+        <button class="ghost" id="settingsButton" type="button">设置</button>
+      </section>
+
+      <section class="upload-band" id="dropzone">
+        <input id="fileInput" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+        <div>
+          <strong>选择文件，或拖入文件 / 文件夹</strong>
+          <span>最多 20 个，每个 50MB，总大小 300MB。文件夹最多读取 3 层子目录。</span>
+        </div>
+      </section>
+
+      <section class="actions">
+        <button id="folderButton" type="button">选择文件夹</button>
+        <input id="folderInput" class="visually-hidden" type="file" webkitdirectory directory multiple>
+        <button id="startButton" type="button">开始转换</button>
+        <button id="downloadZipButton" type="button" disabled>下载全部 ZIP</button>
+        <button class="danger" id="clearButton" type="button" disabled>批量清空</button>
+      </section>
+
+      <section class="status-line" id="statusLine">等待选择文件</section>
+      <section class="results cards" id="results"></section>
+    </main>
+
+    <dialog id="settingsDialog">
+      <form method="dialog" class="settings">
+        <header>
+          <h2>设置</h2>
+          <button class="icon" value="cancel" aria-label="关闭" type="submit">×</button>
+        </header>
+
+        <label>
+          复杂表格
+          <select id="complexTableMode">
+            <option value="markdown">转成 Markdown 表格</option>
+            <option value="html">保留为 HTML 表格</option>
+          </select>
+        </label>
+
+        <label>
+          文件命名
+          <select id="namingMode">
+            <option value="original">原文件名</option>
+            <option value="timestamp">原文件名 + 时间</option>
+            <option value="dedupe">重名自动追加序号</option>
+            <option value="prefix">自定义前缀</option>
+          </select>
+        </label>
+
+        <label>
+          自定义前缀
+          <input id="customPrefix" type="text" placeholder="例如 docs2md">
+        </label>
+
+        <label>
+          结果布局
+          <select id="layoutMode">
+            <option value="cards">卡片纵向排列</option>
+            <option value="split">左侧文件列表 + 右侧结果</option>
+          </select>
+        </label>
+
+        <label class="check-row">
+          <input id="showRelativePath" type="checkbox">
+          <span>文件列表显示相对路径</span>
+        </label>
+
+        <label class="check-row">
+          <input id="includePathInName" type="checkbox">
+          <span>输出文件名加入文件夹路径</span>
+        </label>
+
+        <label class="check-row">
+          <input id="zipKeepStructure" type="checkbox">
+          <span>ZIP 下载保留文件夹结构</span>
+        </label>
+
+        <div class="privacy">
+          <strong>文件处理与保存</strong>
+          <p>文件只在当前本地服务中转换。页面刷新后不保留上传文件、转换结果和历史记录；设置会保存在浏览器中。</p>
+        </div>
+
+        <footer>
+          <button id="saveSettingsButton" type="button">保存设置</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="folderDialog">
+      <form method="dialog" class="folder-picker">
+        <header>
+          <div>
+            <h2>选择文件夹内文件</h2>
+            <p id="folderSummary"></p>
+          </div>
+          <button class="icon" value="cancel" aria-label="关闭" type="submit">×</button>
+        </header>
+        <section class="folder-toolbar">
+          <button id="selectFirstButton" type="button">选择前 20 个</button>
+          <button class="ghost" id="selectNoneButton" type="button">全不选</button>
+          <span id="selectedCount"></span>
+        </section>
+        <section class="folder-list" id="folderList"></section>
+        <footer>
+          <button id="addSelectedButton" type="button">加入队列</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
